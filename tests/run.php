@@ -1,6 +1,9 @@
 <?php
+if (PHP_SAPI !== 'cli') { exit; }
 require __DIR__.'/../includes/class-core.php';
 use OpenNewsroom\Core;
+require __DIR__.'/../includes/class-editorial.php';
+use OpenNewsroom\Editorial;
 
 function expect($condition,string $message):void {
     if (!$condition) { throw new RuntimeException($message); }
@@ -32,4 +35,41 @@ expect(Core::validate_draft($draft,$source)['title']==='Library opening','Accept
 $draft['paragraphs'][0]['evidence']='An invented clue';
 rejects(static function()use($draft,$source){Core::validate_draft($draft,$source);});
 rejects(static function(){Core::validate_draft(['decision'=>'hold'],'Source');});
-echo "All core tests passed.\n";
+expect(Core::canonical_url('https://Example.org:443/story#start')==='https://example.org/story','Default port normalization');
+expect(Core::canonical_url('https://example.org:80/story')==='','Mismatched scheme and port');
+expect(Core::canonical_url("https://example.org/a b")==='','Reject URL whitespace');
+expect(Core::canonical_url("https://example.org/a\\b")==='','Reject backslashes');
+expect(Core::parse_feed('<rss version="2.0"><channel><title>Empty</title></channel></rss>')===[],'Valid empty RSS feed');
+$dc='<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><item><title>A source</title><link>https://example.org/a</link><dc:date>2026-12-01T10:00:00Z</dc:date></item></channel></rss>';
+expect(Core::parse_feed($dc)[0]['published']===strtotime('2026-12-01T10:00:00Z'),'RSS date namespace');
+$feeds=array_map(static function($i){return 'https://example.org/feed/'.$i;},range(0,11));
+expect(Editorial::batch($feeds,0)===array_slice($feeds,0,6),'First six feeds');
+expect(Editorial::batch($feeds,10)===[$feeds[10],$feeds[11],$feeds[0],$feeds[1],$feeds[2],$feeds[3]],'Feed rotation');
+expect(Editorial::batch([],5)===[],'No feeds');
+function test_row(string $title,string $slug,string $status='new',int $found=1,string $priority='normal'):array {
+    return ['title'=>$title,'url'=>'https://example.org/'.$slug,'feed'=>'https://example.org/feed',
+        'published'=>0,'found'=>$found,'updated'=>0,'status'=>$status,'post_id'=>0,'similarity'=>0.0,
+        'priority'=>$priority,'note'=>'','reviewer'=>0];
+}
+$a=test_row('Local Library','library');$b=test_row('Weather briefing','weather','dismissed',2);
+$c=test_row('High School','school','reviewing',3,'high');$d=test_row('New park','park','new',4);
+$ids=array_map(static function($r){return Core::fingerprint($r['url']);},[$a,$b,$c,$d]);
+$q=[$ids[0]=>$a,$ids[1]=>$b,$ids[2]=>$c];
+expect(Editorial::counts($q)['high']===1,'High count');
+expect(array_keys(Editorial::filter($q))===[$ids[2],$ids[0]],'Open priority ordering');
+expect(count(Editorial::filter($q,'all','library'))===1,'Search by title');
+expect(Editorial::filter($q,'dismissed')===[$ids[1]=>$b],'Filter closed');
+expect(Editorial::filter($q,'active','','','high')===[$ids[2]=>$c],'High priority filter');
+$old=$a;unset($old['note'],$old['priority'],$old['reviewer']);
+expect(Editorial::normalize([$ids[0]=>$old])[$ids[0]]['priority']==='normal','Older queue migration');
+$merge=Editorial::merge($q,[$ids[3]=>$d],3);
+expect($merge['added']===1 && !isset($merge['queue'][$ids[1]]) && count($merge['queue'])===3,'Evict oldest closed item');
+$full=Editorial::merge([$ids[0]=>$a,$ids[2]=>$c],[$ids[3]=>$d],2);
+expect($full['deferred']===1 && $full['added']===0 && count($full['queue'])===2,'Preserve unresolved tips');
+expect(Editorial::merge($q,[$ids[0]=>$a],3)['added']===0,'Skip existing fingerprint');
+$review=Editorial::transition($a,'review',42,123);
+expect($review['status']==='reviewing' && $review['reviewer']===42,'Start review');
+expect(Editorial::transition($review,'dismiss',42,124)['status']==='dismissed','Dismiss in review');
+expect(Editorial::transition($b,'restore',42,125)['status']==='new','Restore dismissed');
+rejects(static function()use($b){Editorial::transition($b,'review',42,123);});
+echo "All core and editorial tests passed.\n";

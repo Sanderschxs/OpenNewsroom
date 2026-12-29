@@ -2,7 +2,7 @@
 /**
  * Plugin Name: OpenNewsroom
  * Description: Source monitoring and evidence-first editorial drafts for independent WordPress newsrooms.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: OpenNewsroom contributors
@@ -13,6 +13,8 @@ if (!defined('ABSPATH')) { exit; }
 
 require_once __DIR__ . '/includes/class-core.php';
 require_once __DIR__ . '/includes/class-providers.php';
+require_once __DIR__ . '/includes/class-editorial.php';
+require_once __DIR__ . '/includes/class-admin.php';
 require_once __DIR__ . '/includes/class-plugin.php';
 
 register_activation_hook(__FILE__, ['OpenNewsroom\\Plugin', 'activate']);

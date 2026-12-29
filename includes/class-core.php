@@ -7,7 +7,7 @@ namespace OpenNewsroom;
  */
 final class Core {
     public static function plain($value): string {
-        $text = html_entity_decode(strip_tags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = strip_tags(html_entity_decode(strip_tags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         return trim(preg_replace('/\s+/u', ' ', $text) ?? '');
     }
 
@@ -19,11 +19,13 @@ final class Core {
 
     public static function canonical_url(string $url): string {
         $url = trim($url);
+        if ($url === '' || strlen($url) > 2048 || preg_match('/[\x00-\x20\x7f\\\\]/', $url)) { return ''; }
         $p = parse_url($url);
         if (!is_array($p) || !in_array(strtolower($p['scheme'] ?? ''), ['http', 'https'], true)
             || empty($p['host']) || isset($p['user']) || isset($p['pass'])) { return ''; }
         $host = strtolower($p['host']);
-        if (isset($p['port']) && !in_array($p['port'], [80, 443], true)) { return ''; }
+        $scheme = strtolower($p['scheme']);
+        if (isset($p['port']) && $p['port'] !== ($scheme === 'https' ? 443 : 80)) { return ''; }
         $query = [];
         if (isset($p['query'])) {
             foreach (explode('&', $p['query']) as $part) {
@@ -34,9 +36,7 @@ final class Core {
             }
         }
         // Preserve the order and repetition of non-tracking query parameters.
-        $scheme = strtolower($p['scheme']);
-        $port = isset($p['port']) ? ':' . $p['port'] : '';
-        return $scheme . '://' . $host . $port . ($p['path'] ?? '/') . ($query ? '?' . implode('&', $query) : '');
+        return $scheme . '://' . $host . ($p['path'] ?? '/') . ($query ? '?' . implode('&', $query) : '');
     }
 
     public static function same_origin(string $a, string $b): bool {
@@ -77,7 +77,8 @@ final class Core {
             $root = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOCDATA);
             if ($root === false) { throw new \RuntimeException('Invalid RSS or Atom document.'); }
             $rows = [];
-            if (isset($root->channel->item)) {
+            $max = max(1, min(100, $max));
+            if ($root->getName() === 'rss' && isset($root->channel)) {
                 $items = $root->channel->item;
                 $atom = false;
             } elseif ($root->getName() === 'feed') {
@@ -99,6 +100,7 @@ final class Core {
                 $title = self::clip(self::plain((string)$item->title), 250);
                 if ($url === '' || $title === '') { continue; }
                 $date = $atom ? (string)($item->published ?: $item->updated) : (string)$item->pubDate;
+                if (!$atom && $date === '') { $date = (string)$item->children('http://purl.org/dc/elements/1.1/')->date; }
                 $time = $date !== '' ? strtotime($date) : false;
                 $rows[] = ['url'=>$url, 'title'=>$title, 'published'=>$time === false ? 0 : $time];
             }

@@ -17,5 +17,48 @@ jobs:
           php -m
       - name: Lint PHP
         run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
-      - name: Run core tests
+      - name: Run core and editorial tests
         run: php tests/run.php
+      - name: Build installable ZIP
+        run: python3 scripts/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opennewsroom-install
+          path: dist/opennewsroom.zip
+          if-no-files-found: error
+  wordpress-smoke:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test-root-password
+          MYSQL_DATABASE: wordpress
+          MYSQL_USER: wordpress
+          MYSQL_PASSWORD: wordpress-test-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install disposable WordPress site
+        env:
+          WP_DIR: ${{ runner.temp }}/opennewsroom-wp
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/wp-cli.phar" https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          php "$RUNNER_TEMP/wp-cli.phar" --info
+          mkdir -p "$WP_DIR"
+          php "$RUNNER_TEMP/wp-cli.phar" core download --path="$WP_DIR"
+          php "$RUNNER_TEMP/wp-cli.phar" config create --path="$WP_DIR" --dbname=wordpress --dbuser=wordpress --dbpass=wordpress-test-password --dbhost=127.0.0.1:3306
+          php "$RUNNER_TEMP/wp-cli.phar" core install --path="$WP_DIR" --url=https://example.test --title=OpenNewsroom-Test --admin_user=editoradmin --admin_password=disposable-test-password --admin_email=editor@example.test --skip-email
+          mkdir -p "$WP_DIR/wp-content/plugins/opennewsroom"
+          cp -R opennewsroom.php assets includes uninstall.php "$WP_DIR/wp-content/plugins/opennewsroom/"
+          php "$RUNNER_TEMP/wp-cli.phar" plugin activate opennewsroom --path="$WP_DIR"
+      - name: Run WordPress smoke checks
+        env:
+          WP_DIR: ${{ runner.temp }}/opennewsroom-wp
+        run: php "$RUNNER_TEMP/wp-cli.phar" eval-file tests/wordpress-smoke.php --path="$WP_DIR" --user=editoradmin
