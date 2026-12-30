@@ -1,9 +1,17 @@
-## Expected behavior
+<!-- For security concerns, follow SECURITY.md. Remove personal data, unpublished material, private URLs and credentials. -->
 
-## Actual behavior
+## What were you trying to do?
 
-## Steps to reproduce
+## What happened and what did you expect?
 
-## WordPress / PHP / OpenNewsroom versions
+## Steps to reproduce or proposed workflow
 
-Remove all confidential or personal information from screenshots and logs. Report security issues privately.
+1.
+2.
+3.
+
+## Environment
+
+- Playground demo or staging installation:
+- OpenNewsroom / WordPress / PHP versions:
+- Browser and device, if relevant:

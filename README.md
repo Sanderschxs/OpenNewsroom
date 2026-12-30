@@ -1,49 +1,46 @@
-# OpenNewsroom
+![OpenNewsroom. From the first lead to a working draft.](.github/media/masthead.png)
 
-An evidence-first WordPress plugin for small independent newsrooms. Monitor your chosen RSS and Atom feeds, organize leads in an editorial desk, and prepare manual or optionally AI-assisted drafts. Editors remain responsible for verification and publication.
+OpenNewsroom gives small newsrooms one place in WordPress to follow RSS and Atom feeds, decide who is covering a story and start a draft with the original source attached. You can use the entire workflow without an AI account. Editors decide what gets published.
 
-**Current version: 0.2.0 (preview).** Test on a staging site before use. This project has not undergone a production security audit.
+**[Try the browser demo](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/Sanderschxs/OpenNewsroom/0933e4fad73393a3465d4ac43464087a22955b25/demo/blueprint.json)** · **[Download the installation ZIP](https://raw.githubusercontent.com/Sanderschxs/OpenNewsroom/65f31cb483be75aa90709e2d8c494a5a7d54c66f/.github/preview/opennewsroom.zip)** · [Setup guide](docs/getting-started.md) · [What's new](CHANGELOG.md)
 
-## Features
+> **0.3.0 preview** · Start on a staging site. This plugin has not had a production security audit. Requires WordPress 6.2+, PHP 7.4+ and SimpleXML.
 
-- A responsive editorial desk with status counts, search, source and priority filters, and pagination.
-- Review workflow: new, in review, draft linked, dismissed. Set private notes and high priority, and see who started a review.
-- Monitor up to 12 public RSS/Atom feeds in rotating batches of six, manually or via opt-in hourly WP-Cron.
-- Per-source health indicators, the last 15 scan reports, duplicate and date-window diagnostics.
-- URL fingerprinting, similar-title hints, and a bounded queue that preserves unresolved editorial work before evicting old closed tips.
-- Manual drafts without an AI account. Optional editor-triggered AI drafts with server-side OpenAI or Gemini credentials, bounded requests, source-origin restrictions, and evidence-format checks.
-- Review metadata and source links. No automatic publishing, telemetry, bundled credentials, or private newsroom configurations.
+## Try a story
 
-## Install
+The [WordPress Playground demo](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/Sanderschxs/OpenNewsroom/0933e4fad73393a3465d4ac43464087a22955b25/demo/blueprint.json) opens a temporary desk with three fictional leads. No live feeds or API keys are configured. The example source pages exist only inside the demo.
 
-Requires WordPress 6.2+, PHP 7.4+ with SimpleXML, and outbound HTTP for the configured feeds.
+1. Open the **River crossing** headline. Look for a missing detail in the notice.
+2. Select **Start review**. Use **Edit note or priority** to record the question you want to ask the council.
+3. Choose **Create draft → Open post**. Check the source link and the editorial note in the review panel. Save your changes as a draft.
 
-1. Download the source archive, extract it, and place the plugin directory at `wp-content/plugins/opennewsroom/`. The directory must directly contain `opennewsroom.php`. An installation ZIP can also be generated with the packaging script below.
-2. Activate OpenNewsroom in the WordPress Plugins screen.
-3. An administrator opens **OpenNewsroom → Sources & settings** and adds their own public RSS/Atom feeds.
-4. Save settings, return to **Editorial desk**, and select **Scan next sources**. If more than six sources are configured, another scan continues with the remaining sources.
-5. Review the original sources, add notes and create drafts after verifying the tips. Publish manually using normal WordPress workflow.
+![Illustration of the desk with a high-priority bridge story in review and a note asking about the cycle path.](.github/media/editorial-desk.png)
 
-Existing 0.1 queues and configured sources are retained when updating; new review fields are initialized on read. WP-Cron depends on site traffic and hosting configuration. Reachability is not fact verification, and unknown feed dates remain unknown.
+*Illustration of a configured desk with sample data. The demo starts with an offline queue.*
 
-## Optional model providers
+## Install on a test site
 
-AI is off by default. AI drafting requires an explicit editor action and may incur provider charges. See [configuration and data handling](docs/providers.md). Only eligible, same-origin source text is sent to the configured provider on that action. A draft can be created without any provider.
+Download **[opennewsroom.zip](https://raw.githubusercontent.com/Sanderschxs/OpenNewsroom/65f31cb483be75aa90709e2d8c494a5a7d54c66f/.github/preview/opennewsroom.zip)** ([SHA-256](https://raw.githubusercontent.com/Sanderschxs/OpenNewsroom/65f31cb483be75aa90709e2d8c494a5a7d54c66f/.github/preview/opennewsroom.zip.sha256)). Use the prepared ZIP directly. GitHub's **Code → Download ZIP** contains the development repository.
 
-## Development and packaging
+1. As an administrator, open **Plugins → Add New Plugin → Upload Plugin**, select the ZIP, install it and activate OpenNewsroom.
+2. Under **OpenNewsroom → Sources & settings**, enter a public feed you have permission to monitor, one URL per line. Save settings.
+3. Choose **Scan next sources**. Open the original before drafting. If nothing appears, see the [troubleshooting table](docs/getting-started.md#troubleshooting).
 
-Run where PHP and SimpleXML are installed:
+**Upgrading?** Back up the database and plugin folder first. Replace the old version in place. Uninstalling clears settings and the queue.
 
-```sh
-find . -name '*.php' -print0 | xargs -0 -n1 php -l
-php tests/run.php
-python3 scripts/package.py
-```
+## How the desk works
 
-The CI workflow runs the core and editorial unit tests and a disposable WordPress installation smoke test with mocked feed responses, without live publisher or AI traffic. The WordPress smoke test may also be run using WP-CLI against a **disposable** local WordPress site: `wp eval-file tests/wordpress-smoke.php --user=YOUR_TEST_ADMIN`.
+| Task | What to expect |
+| --- | --- |
+| Follow sources | Up to 12 public feeds, six per scan in rotation. Scan manually or opt in to hourly WP-Cron. Timing depends on site traffic and hosting. |
+| Plan coverage | Filter by source, status or priority. Search headlines and notes. See who started a review and flag possible duplicates. |
+| Check a scan | Inspect per-source health and the last 15 reports. A full queue preserves unresolved leads and flags deferred items. |
+| Start writing | Manual drafts include the source URL. AI drafting is optional, requires server-side configuration and may incur provider charges. |
 
-Packaging creates `dist/opennewsroom.zip` with the plugin directory, runtime files, documentation, and license. See [CONTRIBUTING.md](CONTRIBUTING.md), [editorial workflow](docs/editorial-workflow.md), and [SECURITY.md](SECURITY.md).
+There is no telemetry or automatic publication. A reachable feed, a similar headline or a matching quotation cannot establish accuracy. Verify dates, facts, attribution and rights before publishing. See the [editorial workflow](docs/editorial-workflow.md) and [external services and data handling](docs/providers.md).
 
-## License
+## Give feedback
 
-GPL-2.0-or-later. See [LICENSE](LICENSE).
+[Report a bug or suggest a change](https://github.com/Sanderschxs/OpenNewsroom/issues/new). Tell us which step was difficult and what you expected. Keep private sources, credentials and personal information out of public reports. For sensitive issues follow [SECURITY.md](SECURITY.md).
+
+[Roadmap](ROADMAP.md) · [Contributing and tests](CONTRIBUTING.md) · [Release process](docs/releasing.md) · [GPL-2.0-or-later](LICENSE)
