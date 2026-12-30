@@ -1,0 +1,24 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/wp-admin/admin.php?page=opennewsroom",
+  "login": true,
+  "features": {
+    "networking": false
+  },
+  "steps": [
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "url",
+        "url": "https://raw.githubusercontent.com/Sanderschxs/OpenNewsroom/65f31cb483be75aa90709e2d8c494a5a7d54c66f/.github/preview/opennewsroom.zip"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\nrequire_once '/wordpress/wp-load.php';\ndefine('ONR_DISPOSABLE_DEMO', true);\n/** Disposable WordPress Playground fixture. Never included in the plugin ZIP. */\nif (!defined('ONR_DISPOSABLE_DEMO') || !ONR_DISPOSABLE_DEMO) { exit; }\n\nuse OpenNewsroom\\Core;\nuse OpenNewsroom\\Editorial;\nuse OpenNewsroom\\Plugin;\n\nif (get_option(Plugin::QUEUE,[]) || Plugin::settings()['feeds']!=='') {\n    throw new RuntimeException('Start with an empty demo site.');\n}\n$stories=[\n    ['River crossing to close for weekend repairs','The footbridge closes on Saturday for resurfacing. The notice gives no reopening time.','Check whether the cycle path stays open.'],\n    ['Library adds a Thursday evening session','The library will trial longer opening hours on Thursdays for one month.',''],\n    ['Market moves to the station square','Market stalls will move while the old square is being repaved.','']\n];\n$sample=[];\nforeach ($stories as $index=>$story) {\n    [$headline,$body,$note]=$story;\n    $page=wp_insert_post([\n        'post_title'=>$headline, 'post_type'=>'page', 'post_status'=>'private',\n        'post_content'=>'Fictional source for the OpenNewsroom demo. '.$body\n    ],true);\n    if (is_wp_error($page)) { throw new RuntimeException('Could not create a sample source.'); }\n    $link=get_permalink($page);\n    $sample[Core::fingerprint($link)]=[\n        'title'=>$headline,'url'=>$link,'feed'=>home_url('/sample-feed/'),\n        'found'=>time()-$index*600,'published'=>time()-($index+1)*3600,\n        'priority'=>$index===0?'high':'normal','note'=>$note\n    ];\n}\nupdate_option(Plugin::QUEUE,Editorial::normalize($sample),false);\n"
+    }
+  ]
+}

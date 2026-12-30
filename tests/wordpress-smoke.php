@@ -80,4 +80,14 @@ onr_assert(strpos($restricted,'>Open post</a>')===false,'Respect post permission
 remove_filter('map_meta_cap',$deny_edit,10);
 unset($_GET['result'],$_GET['draft_id']);
 wp_delete_post($post,true);
+update_option(Plugin::SETTINGS,Plugin::defaults(),false);
+update_option(Plugin::QUEUE,[],false);
+define('ONR_DISPOSABLE_DEMO',true);
+require (getenv('GITHUB_WORKSPACE') ?: getcwd()).'/demo/seed.php';
+$demo_rows=get_option(Plugin::QUEUE);
+onr_assert(count($demo_rows)===3 && Editorial::counts($demo_rows)['high']===1,'Demo includes three fictional leads');
+foreach ($demo_rows as $demo_row) {
+    onr_assert(strpos($demo_row['url'],home_url('/'))===0,'Local demo source');
+}
+onr_assert(Plugin::settings()['provider']==='none' && Plugin::settings()['feeds']==='','No live demo services');
 WP_CLI::success('OpenNewsroom WordPress smoke checks passed.');
