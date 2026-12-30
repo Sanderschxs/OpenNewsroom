@@ -2,7 +2,9 @@
 /**
  * Plugin Name: OpenNewsroom
  * Description: Source monitoring and evidence-first editorial drafts for independent WordPress newsrooms.
- * Version: 0.2.0
+ * Plugin URI: https://github.com/Sanderschxs/OpenNewsroom
+ * Version: 0.3.0
+ * License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: OpenNewsroom contributors

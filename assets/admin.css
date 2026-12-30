@@ -1,4 +1,7 @@
 .onr { max-width: 1260px; }
+.onr-panel.onr-start { max-width:740px; border-top:4px solid #08786d; }
+.onr-start ol { margin:18px 0 18px 22px; }
+.onr-start li { margin-bottom:12px; line-height:1.55; }
 .onr-title { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:12px 0 18px; }
 .onr-title h1 { font-size:27px; padding:0; font-weight:600; }
 .onr-title p { margin:6px 0 0; }

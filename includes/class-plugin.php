@@ -14,7 +14,7 @@ final class Plugin {
     const HEALTH = 'opennewsroom_source_health';
     const HISTORY = 'opennewsroom_scan_history';
     const CURSOR = 'opennewsroom_scan_cursor';
-    const VERSION = '0.2.0';
+    const VERSION = '0.3.0';
 
     public static function boot(): void {
         add_action('admin_menu', [self::class,'menu']);
@@ -42,9 +42,10 @@ final class Plugin {
         if ($admin ? !current_user_can('manage_options') : !self::editor()) { wp_die('You do not have permission.'); }
         check_admin_referer($nonce);
     }
-    private static function redirect(string $notice): void {
+    private static function redirect(string $notice, int $draft_id = 0): void {
         $args=['page'=>'opennewsroom','result'=>$notice];
         if (in_array($notice,['saved','invalid_settings'],true)) { $args['view']='sources'; }
+        if ($notice==='drafted' && $draft_id>0) { $args['draft_id']=$draft_id; }
         wp_safe_redirect(add_query_arg($args,admin_url('admin.php')));
         exit;
     }
@@ -235,7 +236,7 @@ final class Plugin {
             update_option(self::QUEUE,$q,false);
         } catch (\RuntimeException $e) { $result='invalid'; }
         finally { self::unlock($token); }
-        self::redirect($result);
+        self::redirect($result, $result==='drafted' ? (int)$post : 0);
     }
 
     private static function make_draft(string $id,array $row,bool $ai) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (preview)
+- Guide new teams from their first feed to a draft. Editors see who can configure feeds, and the scan button appears once a source is set.
+- Open a newly created or linked post from the confirmation message if you have permission to edit it.
+- Add a browser demo with fictional leads, a staging guide and a version-checked installation package.
+- Keep existing settings, source data and posts. No database migration or new external service is required.
+
 ## 0.2.0
 - Responsive editorial desk with searchable, paginated queues, priority and source filters, and overview cards.
 - Start review, return to new, dismiss, restore, add private notes, assign review ownership by starting review, and link draft posts.

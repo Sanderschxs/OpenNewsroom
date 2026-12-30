@@ -2,7 +2,7 @@
 Tags: editorial, newsroom, rss, atom, drafts
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ This is a preview release. Test in a staging environment.
 
 == Installation ==
 
-1. Install the plugin in wp-content/plugins/opennewsroom or upload its correctly packaged ZIP.
+1. On a staging site, check that PHP SimpleXML is enabled. Go to Plugins > Add New Plugin > Upload Plugin and choose opennewsroom.zip.
 2. Activate OpenNewsroom.
 3. Open OpenNewsroom > Sources & settings and configure your own permitted public RSS or Atom feeds.
 4. Save settings and run a scan from the Editorial desk. Review each source before drafting.
@@ -47,6 +47,11 @@ No. Feed monitoring and manual drafting work without an AI provider.
 Feed URLs, source headline/date hints, source health, the last 15 scan reports, queue status, private notes and draft source/evidence metadata. Uninstall removes settings and queue data but retains existing posts and their associated attribution and review metadata.
 
 == Changelog ==
+
+= 0.3.0 =
+* First-run instructions for administrators and editors.
+* Open the linked WordPress post from the draft confirmation.
+* Updated installation and troubleshooting instructions.
 
 = 0.2.0 =
 * Editorial dashboard, review state, notes, priorities, filters and pagination.
