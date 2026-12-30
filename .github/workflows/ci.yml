@@ -55,9 +55,8 @@ jobs:
           php "$RUNNER_TEMP/wp-cli.phar" core download --path="$WP_DIR"
           php "$RUNNER_TEMP/wp-cli.phar" config create --path="$WP_DIR" --dbname=wordpress --dbuser=wordpress --dbpass=wordpress-test-password --dbhost=127.0.0.1:3306
           php "$RUNNER_TEMP/wp-cli.phar" core install --path="$WP_DIR" --url=https://example.test --title=OpenNewsroom-Test --admin_user=editoradmin --admin_password=disposable-test-password --admin_email=editor@example.test --skip-email
-          mkdir -p "$WP_DIR/wp-content/plugins/opennewsroom"
-          cp -R opennewsroom.php assets includes uninstall.php "$WP_DIR/wp-content/plugins/opennewsroom/"
-          php "$RUNNER_TEMP/wp-cli.phar" plugin activate opennewsroom --path="$WP_DIR"
+          python3 scripts/package.py
+          php "$RUNNER_TEMP/wp-cli.phar" plugin install "$PWD/dist/opennewsroom.zip" --activate --path="$WP_DIR"
       - name: Run WordPress smoke checks
         env:
           WP_DIR: ${{ runner.temp }}/opennewsroom-wp

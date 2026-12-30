@@ -45,7 +45,14 @@ final class Admin {
         $result=sanitize_key(self::param('result'));
         if (isset($messages[$result])) {
             $ok=in_array($result,['saved','scanned','drafted','updated','note_saved'],true);
-            echo '<div class="notice notice-'.($ok?'success':'warning').' is-dismissible"><p>'.esc_html($messages[$result]).'</p></div>';
+            echo '<div class="notice notice-'.($ok?'success':'warning').' is-dismissible"><p>'.esc_html($messages[$result]);
+            $draft_id=absint(self::param('draft_id'));
+            if ($result==='drafted' && $draft_id && current_user_can('edit_post',$draft_id)
+                && get_post_meta($draft_id,Plugin::SOURCE_META,true)) {
+                $link=get_edit_post_link($draft_id,'raw');
+                if ($link) { echo ' <a href="'.esc_url($link).'">Open post</a>'; }
+            }
+            echo '</p></div>';
         }
     }
 
@@ -59,7 +66,11 @@ final class Admin {
         if (!in_array($view,['queue','sources','history'],true)) { $view='queue'; }
         try { $feeds=Plugin::feeds($s['feeds'],false); } catch (\RuntimeException $e) { $feeds=[]; }
         echo '<div class="wrap onr"><div class="onr-title"><div><h1>OpenNewsroom</h1><p class="description">Source monitoring and editorial review for WordPress.</p></div>';
-        Plugin::form('scan','','Scan next sources',true);
+        if ($feeds) {
+            Plugin::form('scan','','Scan next sources',true);
+        } elseif (current_user_can('manage_options')) {
+            echo '<a class="button button-primary" href="'.esc_url(self::url(['view'=>'sources'])).'#onr-feeds">Add your first source</a>';
+        }
         echo '</div>';
         self::notice();
         echo '<nav class="nav-tab-wrapper" aria-label="OpenNewsroom navigation">';
@@ -101,11 +112,23 @@ final class Admin {
             if (!empty($r['remaining'])) { echo '<p class="description">Sources are checked in batches; another scan continues with the next sources.</p>'; }
             if (!empty($r['errors'])) { echo '<p class="onr-alert">'.esc_html((string)count($r['errors'])).' scan warnings. See source health and scan history.</p>'; }
         }
-        if (!$feed_count) { echo '<p><a href="'.esc_url(self::url(['view'=>'sources'])).'">Set up sources</a></p>'; }
+        if (!$feed_count && current_user_can('manage_options')) { echo '<p><a href="'.esc_url(self::url(['view'=>'sources'])).'">Set up sources</a></p>'; }
         echo '</div><a class="button" href="'.esc_url(self::url(['view'=>'history'])).'">View history</a></section>';
     }
 
     private static function desk(array $s,array $q,array $report,array $feeds,array $health): void {
+        if (!$q && !$feeds) {
+            echo '<section class="onr-panel onr-start"><h2>Bring your first story into WordPress</h2>';
+            if (current_user_can('manage_options')) {
+                echo '<ol><li>Add a public RSS or Atom feed you have permission to monitor. Save settings.</li>';
+            } else {
+                echo '<ol><li>Ask a site administrator to add a public RSS or Atom feed.</li>';
+            }
+            echo '<li>Choose <strong>Scan next sources</strong> to collect headlines.</li>';
+            echo '<li>Open a headline, check the original and choose <strong>Create draft</strong> to start writing.</li></ol>';
+            echo '<p class="description">No AI account required. You decide what to publish.</p></section>';
+            return;
+        }
         self::cards($q,$feeds,$health);
         self::scan_summary($report,count($feeds));
         $status=sanitize_key(self::param('status','active'));
@@ -134,7 +157,7 @@ final class Admin {
         echo '<p class="description">'.esc_html((string)$count).' matching tips. Feed dates are hints; similarity warnings require manual review.</p>';
         if ($ai) { echo '<p class="description">AI-assisted draft sends readable source text to the configured provider and can incur charges. Verify your permission before requesting a draft.</p>'; }
         if (!$count) {
-            echo '<div class="onr-empty"><h3>No matching tips</h3><p>'.($q?'Try another filter.':'Add sources and run a scan to fill the editorial queue.').'</p></div>';
+            echo '<div class="onr-empty"><h3>No matching tips</h3><p>'.($q?'Try another filter.':'Check source health and the date window, then scan again.').'</p></div>';
         }
         foreach (array_slice($filtered,($page-1)*Editorial::PAGE_SIZE,Editorial::PAGE_SIZE,true) as $id=>$row) {
             self::item($id,$row,$ai);
